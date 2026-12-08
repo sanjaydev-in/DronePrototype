@@ -16,20 +16,28 @@ public class EnemyMovement : MonoBehaviour
     [Header("Shooting")]
     [SerializeField] GameObject bulletPrefab;
     [SerializeField] Transform firePoint;
+
+    [Header("Rotation")]
     [SerializeField] float rotationSpeed = 500f;
 
     private NavMeshAgent enemyAgent;
     private Transform DronePos;
 
     private int currentPoint;
-    private bool isAttacking;
+
     private bool isWaiting;
     private bool isChasing;
+
+    private float nextShootTime;
 
     void Start()
     {
         enemyAgent = GetComponent<NavMeshAgent>();
+
         DronePos = GameObject.FindGameObjectWithTag("Player").transform;
+
+        // Let us control enemy rotation manually
+        enemyAgent.updateRotation = false;
 
         Patrol();
     }
@@ -39,8 +47,9 @@ public class EnemyMovement : MonoBehaviour
         if (DroneHealth.isDead)
         {
             StopAllCoroutines();
-            isAttacking = false;
+
             isWaiting = false;
+            isChasing = false;
 
             enemyAgent.isStopped = true;
             enemyAgent.ResetPath();
@@ -57,23 +66,34 @@ public class EnemyMovement : MonoBehaviour
             if (isChasing || isWaiting)
             {
                 StopAllCoroutines();
+
                 isWaiting = false;
                 isChasing = false;
             }
 
             enemyAgent.isStopped = true;
 
+            // Face the player
             Vector3 direction = DronePos.position - transform.position;
             direction.y = 0;
 
-            if (direction != Vector3.zero)
+            if (direction.sqrMagnitude > 0.01f)
             {
-                transform.rotation = Quaternion.LookRotation(direction);
+                Quaternion targetRotation = Quaternion.LookRotation(direction);
+
+                transform.rotation = Quaternion.RotateTowards(
+                    transform.rotation,
+                    targetRotation,
+                    rotationSpeed * Time.deltaTime
+                );
             }
 
-            if (!isAttacking)
+            // Continuous shooting using timer
+            if (Time.time >= nextShootTime)
             {
-                StartCoroutine(AttackPlayer());
+                ShootPlayer();
+
+                nextShootTime = Time.time + attackCooldown;
             }
         }
 
@@ -83,12 +103,16 @@ public class EnemyMovement : MonoBehaviour
             if (!isChasing)
             {
                 StopAllCoroutines();
+
                 isWaiting = false;
                 isChasing = true;
             }
 
             enemyAgent.isStopped = false;
+
             ChasePlayer();
+
+            RotateTowardsMovement();
         }
 
         // PATROL
@@ -97,11 +121,12 @@ public class EnemyMovement : MonoBehaviour
             if (isChasing)
             {
                 StopAllCoroutines();
+
                 isChasing = false;
-                isAttacking = false;
                 isWaiting = false;
 
                 currentPoint = 0;
+
                 Patrol();
             }
 
@@ -110,26 +135,29 @@ public class EnemyMovement : MonoBehaviour
             {
                 StartCoroutine(WaitAtPoint());
             }
-        }
-        if(!enemyAgent.isStopped && !isAttacking)
-        {
-            RotateTowardsMovement();
+
+            if (!enemyAgent.isStopped)
+            {
+                RotateTowardsMovement();
+            }
         }
     }
 
     // PATROL MOVEMENT
     void Patrol()
     {
-        if (patrolPoints.Length == 0)
+        if (patrolPoints == null || patrolPoints.Length == 0)
             return;
 
         enemyAgent.isStopped = false;
+
         enemyAgent.SetDestination(patrolPoints[currentPoint].position);
     }
 
     IEnumerator WaitAtPoint()
     {
         isWaiting = true;
+
         enemyAgent.isStopped = true;
 
         yield return new WaitForSeconds(patrolWaitTime);
@@ -142,6 +170,7 @@ public class EnemyMovement : MonoBehaviour
         }
 
         isWaiting = false;
+
         Patrol();
     }
 
@@ -149,21 +178,6 @@ public class EnemyMovement : MonoBehaviour
     void ChasePlayer()
     {
         enemyAgent.SetDestination(DronePos.position);
-    }
-
-    // ATTACK PLAYER
-    IEnumerator AttackPlayer()
-    {
-        isAttacking = true;
-
-        yield return new WaitForSeconds(attackCooldown);
-
-        if (!DroneHealth.isDead)
-        {
-            ShootPlayer();
-        }
-
-        isAttacking = false;
     }
 
     // SHOOT PLAYER
@@ -181,9 +195,12 @@ public class EnemyMovement : MonoBehaviour
             bulletRotation
         );
     }
+
+    // ROTATE TOWARDS MOVEMENT
     void RotateTowardsMovement()
     {
         Vector3 direction = enemyAgent.steeringTarget - transform.position;
+
         direction.y = 0;
 
         if (direction.sqrMagnitude > 0.01f)
@@ -196,7 +213,7 @@ public class EnemyMovement : MonoBehaviour
                 rotationSpeed * Time.deltaTime
             );
         }
-}
+    }
 
     void OnDrawGizmosSelected()
     {

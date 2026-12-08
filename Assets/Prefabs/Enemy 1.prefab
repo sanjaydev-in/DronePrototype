@@ -203,7 +203,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3b9e235fd241f7d41b3cea784e38d2e4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  maxHealth: 50
+  maxHealth: 60
   deathEffect: {fileID: 5399363247640767207, guid: e4ea12ea414043b4ca054222a2089e13, type: 3}
   destroyDelay: 0
 --- !u!1 &2505015973288240576

@@ -7,6 +7,11 @@ public class DroneHealth : MonoBehaviour
     public int currentHealth;
     public static bool isDead;
     public GameManager gameManager;
+
+    void Awake()
+    {
+        isDead = false;
+    }
     void Start()
     {
         currentHealth = maxHealth;
