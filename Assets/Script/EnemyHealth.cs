@@ -42,7 +42,7 @@ public class EnemyHealth : MonoBehaviour
                 Quaternion.identity
             );
         }
-
+        WinManager.Instance.EnemyDefeated();
         Destroy(gameObject, destroyDelay);
     }
 }
